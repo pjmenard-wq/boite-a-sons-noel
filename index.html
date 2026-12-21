@@ -348,11 +348,20 @@
       spinTimers = [];
     }
 
-    function playTick(intensity = 1) {
+    async function ensureAudioUnlocked() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
+      if (!AudioContextClass) return null;
       if (!audioCtx) audioCtx = new AudioContextClass();
-      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+        try {
+          await audioCtx.resume();
+        } catch (_) {}
+      }
+      return audioCtx;
+    }
+
+    function playTick(intensity = 1) {
+      if (!audioCtx || audioCtx.state !== "running") return;
 
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -361,7 +370,7 @@
       osc.frequency.setValueAtTime(920 + intensity * 240, now);
       osc.frequency.exponentialRampToValueAtTime(220, now + 0.032);
 
-      gain.gain.setValueAtTime(0.09 * Math.max(0.35, intensity), now);
+      gain.gain.setValueAtTime(0.14 * Math.max(0.4, intensity), now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
 
       osc.connect(gain);
@@ -410,7 +419,7 @@
       return idx;
     }
 
-    wheelBtn.addEventListener("click", () => {
+    wheelBtn.addEventListener("click", async () => {
       if (!SOUNDS.length || isSpinning) return;
       isSpinning = true;
       wheelBtn.disabled = true;
@@ -430,16 +439,37 @@
 
       renderStatus("spinning");
       counterEl.textContent = `${spins} ${spins > 1 ? "lancers" : "lancer"}`;
+
+      await ensureAudioUnlocked();
       scheduleWheelTicks();
 
-      const endTimer = setTimeout(() => {
+      const endTimer = setTimeout(async () => {
         if (!isSpinning) return;
-        audio.src = encodeURI(`sons/${file}`);
-        renderStatus("playing");
+        const candidates = [
+          `sons/${encodeURIComponent(file)}`,
+          `sons/${encodeURIComponent(file.normalize("NFC"))}`,
+          `sons/${encodeURIComponent(file.normalize("NFD"))}`,
+          encodeURI(`sons/${file}`)
+        ];
 
-        audio.play().catch(() => {
-          statusEl.textContent = `Erreur de lecture : ${lastLabel} (vérifie sons/${file})`;
-        });
+        let played = false;
+        let lastReason = "fichier introuvable ou bloqué";
+
+        for (const url of candidates) {
+          try {
+            audio.src = url;
+            await audio.play();
+            played = true;
+            break;
+          } catch (err) {
+            lastReason = err?.name || "erreur audio";
+          }
+        }
+
+        renderStatus(played ? "playing" : "stopped");
+        if (!played) {
+          statusEl.textContent = `Erreur (${lastReason}) : ${lastLabel}`;
+        }
 
         isSpinning = false;
         wheelBtn.disabled = false;
