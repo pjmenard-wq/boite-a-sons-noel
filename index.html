@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boîte à sons — Aléatoire</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121619;
+      color: #f4f6f8;
+    }
+    .app {
+      text-align: center;
+      padding: 2rem;
+      max-width: 440px;
+      width: 100%;
+    }
+    h1 { margin: 0 0 1.5rem; font-size: 1.6rem; }
+    #playBtn {
+      width: 220px;
+      height: 220px;
+      border-radius: 999px;
+      border: none;
+      font-size: 1.35rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #c82828;
+      color: #fff;
+      box-shadow: 0 14px 35px rgba(200, 40, 40, 0.4);
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    #playBtn:active { transform: scale(0.96); }
+    #playBtn:hover { filter: brightness(1.06); }
+    .controls {
+      margin-top: 1.25rem;
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .secondary {
+      background: #242c33;
+      color: #e2e8f0;
+      border: 1px solid #38434d;
+      border-radius: 999px;
+      padding: 0.55rem 1rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .toggle {
+      display: inline-flex;
+      gap: 0.4rem;
+      align-items: center;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 1.25rem;
+      min-height: 1.5rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .counter {
+      margin-top: 0.35rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>🎄 Boîte à sons</h1>
+    <button id="playBtn" type="button">Lancer un son</button>
+
+    <div class="controls">
+      <button id="stopBtn" class="secondary" type="button">Stop</button>
+      <label class="toggle">
+        <input id="hideTitle" type="checkbox" checked />
+        Mode surprise (cacher le titre)
+      </label>
+    </div>
+
+    <p class="status" id="status">Appuie pour tirer un son au hasard</p>
+    <p class="counter" id="counter">0 clic</p>
+  </main>
+
+  <script>
+    const SOUNDS = [
+      "Suspect.mp3",
+      "Manu Gilles.mp3",
+      "Jean-Luc Lemoine.mp3",
+      "Zidane objectif .mp3",
+      "Kvara.mp3",
+      "PM le spécialiste .mp3",
+      "Kane.mp3",
+      "Des cons.mp3",
+      "Chips.mp3",
+      "Salon de coiffure.mp3",
+      "Vœux 2027 PM.mp3",
+      "Lille.mp3",
+      "Dugarry.mp3",
+      "Svitolina.mp3",
+      "Talent.mp3",
+      "AnalyseGF.mp3",
+      "Goûts musicaux PM.mp3",
+      "Fenêtre.mp3",
+      "Café du commerce.mp3",
+      "Aucun rapport .mp3",
+      "Prime Time .mp3",
+      "PM - Intervention .mp3",
+      "Beauf.mp3",
+      "RS.mp3",
+      "Plafond de verre.mp3",
+      "Science exacte .mp3",
+      "Journaliste ms.mp3",
+      "Pelé.mp3",
+      "Joueur de DH.mp3",
+      "GF JoCo.mp3",
+      "Raphinha .mp3",
+      "Main aux fesses.mp3",
+      "Pump I’m.mp3",
+      "Svitolina PM géopolitique .mp3",
+      "Plaisait dans mon équipe .mp3",
+      "Rdvs PM.mp3",
+      "Chiale.mp3",
+      "Panot.mp3",
+      "Minable.mp3",
+      "Quel foot ?.mp3",
+      "Question oseille .mp3",
+      "Footix.mp3",
+      "Kita.mp3",
+      "Je me pose la question.mp3",
+      "Céline Dion.mp3",
+      "Réponds.mp3",
+      "Notre radio a du talent.mp3",
+      "Pedretti.mp3",
+      "On m’a dit .mp3",
+      "Vacances PM.mp3",
+      "Intro - Dream Team.mp3",
+      "Rebondir .mp3",
+      "Dernier entretien Resumé.mp3",
+      "Ascenseur .mp3",
+      "Carrière cinématographique PM.mp3",
+      "Chacun Loulou.mp3",
+      "Le cœur le ventre.mp3",
+      "BFM.mp3",
+      "Mollards.mp3",
+      "Mika.mp3",
+      "Saada.mp3",
+      "Je vais leur expliquer.mp3",
+      "Compte X Twitter.mp3",
+      "PM - Clash.mp3",
+      "PMA de Doué.mp3",
+      "Kita bretelles .mp3",
+      "GF Mendy.mp3",
+      "ML 2026.mp3",
+      "Pfff.mp3",
+      "Mec solide.mp3",
+      "GF Beauf.mp3",
+      "Pablo Pagis.mp3",
+      "Clash.mp3",
+      "Manu.mp3",
+      "Tolisso Hosto.mp3",
+      "CNEWS - NOVA.mp3",
+      "C’est moyen.mp3",
+      "Rennes.mp3",
+      "PM - Keke.mp3",
+      "Balbir1.mp3",
+      "GF_JoCo episode 1000 + Poncif.mp3",
+      "Enrique .mp3",
+      "Entretien individuel Manu.mp3",
+      "Vieux jeu.mp3",
+      "Plomelin.mp3",
+      "Aulas.mp3",
+      "PM - Bourdon .mp3",
+      "Remplace par DG.mp3",
+      "Raccourci de racisme .mp3",
+      "J’ai dit ce que j’en pensais.mp3",
+      "Pancho.mp3",
+      "Jamais les noms .mp3",
+      "Nova - Sarah Knafo.mp3",
+      "Cohen.mp3",
+      "Été 2026.mp3",
+      "Le Pouce.mp3",
+      "Keller et Pagis.mp3",
+      "Greffe.mp3",
+      "Secret Médical MK.mp3",
+      "Affaire Portolano.mp3",
+      "Droit dans les yeux .mp3",
+      "Voeux 2027.mp3",
+      "Dirigeants Girondins.mp3"
+    ];
+
+    const audio = new Audio();
+    const playBtn = document.getElementById("playBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const hideTitle = document.getElementById("hideTitle");
+    const statusEl = document.getElementById("status");
+    const counterEl = document.getElementById("counter");
+
+    let lastIndex = -1;
+    let clicks = 0;
+    let lastLabel = null;
+
+    function renderStatus(isPlaying) {
+      if (!isPlaying) {
+        statusEl.textContent = "Arrêté";
+        return;
+      }
+      if (hideTitle.checked) {
+        statusEl.textContent = "Lecture en cours…";
+      } else if (lastLabel) {
+        statusEl.textContent = `Lecture : ${lastLabel}`;
+      }
+    }
+
+    function pickRandomIndex() {
+      if (SOUNDS.length <= 1) return 0;
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * SOUNDS.length);
+      } while (idx === lastIndex);
+      lastIndex = idx;
+      return idx;
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (!SOUNDS.length) return;
+      const file = SOUNDS[pickRandomIndex()];
+      lastLabel = file.replace(/\.mp3$/i, "").trim();
+      clicks += 1;
+
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = encodeURI(`sons/${file}`);
+
+      renderStatus(true);
+      counterEl.textContent = `${clicks} ${clicks > 1 ? "clics" : "clic"}`;
+
+      audio.play().catch(() => {
+        statusEl.textContent = `Erreur de lecture : ${lastLabel} (vérifie sons/${file})`;
+      });
+    });
+
+    hideTitle.addEventListener("change", () => {
+      if (!audio.paused && audio.currentTime > 0) {
+        renderStatus(true);
+      }
+    });
+
+    stopBtn.addEventListener("click", () => {
+      audio.pause();
+      audio.currentTime = 0;
+      renderStatus(false);
+    });
+  </script>
+</body>
+</html>
+```[cite: 1]
+
+Il te suffit donc de placer `index.html` à la racine et les 103 fichiers tels quels dans `sons/`[cite: 1].
